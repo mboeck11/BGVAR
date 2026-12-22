@@ -45,3 +45,27 @@ test_that("sign restrictions produce valid rotations and restricted responses", 
   expect_equal(dim(fit$struc.obj$Rmed), c(4L, 4L))
   expect_equal(unname(crossprod(fit$struc.obj$Rmed)), diag(4), tolerance = 1e-8)
 })
+
+test_that("sign restrictions work when a unit has a single variable", {
+  # A unit with one variable (e.g. an oil model as other entity) used to make
+  # Z.cube[,,idx] drop its third dimension, so irf() stopped with
+  # "'MARGIN' does not match dim(X)" for any sign-restricted shock.
+  set.seed(821)
+  Data <- list(AA = matrix(rnorm(160), 80, 2), BB = matrix(rnorm(160), 80, 2),
+               OC = matrix(rnorm(80), 80, 1))
+  Data[c("AA", "BB")] <- lapply(Data[c("AA", "BB")], function(x) { colnames(x) <- c("y", "p"); x })
+  colnames(Data$OC) <- "poil"
+  W <- matrix(c(0, 1, 1, 0), 2, dimnames = list(c("AA", "BB"), c("AA", "BB")))
+  OE.weights <- list(OC = list(weights = c(AA = 0.5, BB = 0.5), variables = c("poil", "y"), exo = "poil"))
+  invisible(capture.output(model <- bgvar(Data = Data, W = W, draws = 30, burnin = 20,
+                                          prior = "MN", SV = FALSE, eigen = FALSE, verbose = FALSE,
+                                          expert = list(OE.weights = OE.weights))))
+  set.seed(517)
+  info <- add_shockinfo(get_shockinfo("sign"), shock = "AA.y",
+                       restriction = "AA.y", sign = "<", horizon = 1,
+                       prob = 1, scale = -1)
+  fit <- irf(model, n.ahead = 4, shockinfo = info,
+             expert = list(MaxTries = 1000, save.store = TRUE), verbose = FALSE)
+  expect_true(all(is.finite(fit$posterior)))
+  expect_true(all(fit$IRF_store["AA.y", 1, 1, ] < 0))
+})
