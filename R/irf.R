@@ -410,8 +410,8 @@ irf.bgvar <- function(x,n.ahead=24,shockinfo=NULL,quantiles=NULL,expert=NULL,ver
     shock.order   <- seq(bigK)
     for(cc in 1:N){
       idx <- shock.idx[[cc]]
-      no.zero.restr[cc] <- ifelse(base::sum(abs(Z.cube[,,idx]))>0,FALSE,TRUE)
-      shock.names <- names(sort(apply(Z.cube[,,idx], 3, function(x) base::sum(abs(x))), decreasing=TRUE))
+      no.zero.restr[cc] <- ifelse(base::sum(abs(Z.cube[,,idx,drop=FALSE]))>0,FALSE,TRUE)
+      shock.names <- names(sort(apply(Z.cube[,,idx,drop=FALSE], 3, function(x) base::sum(abs(x))), decreasing=TRUE))
       for(kk in 1:length(shock.names)) shock.order[idx[kk]] <- which(shock.names[kk]==varNames)
     }
     #---------------------------------------------------------------------------
